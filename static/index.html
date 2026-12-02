@@ -3,348 +3,577 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AEGIS-PQ-768 — NTT-Accelerated Cryptographic Verification Lab</title>
+  <title>AEGIS-PQ-768 v3.0 — Visual PQC Lab & E2EE Channel</title>
   <style>
     :root {
-      --bg-primary: #0b0f17;
-      --bg-card: rgba(19, 26, 39, 0.82);
-      --bg-panel: #111827;
-      --border: rgba(148, 163, 184, 0.16);
+      --bg: #080c14;
+      --card: rgba(17, 24, 39, 0.88);
+      --panel: #0f172a;
+      --border: rgba(148, 163, 184, 0.18);
       --accent: #38bdf8;
       --emerald: #10b981;
+      --amber: #f59e0b;
       --rose: #f43f5e;
-      --text-main: #f1f5f9;
-      --text-muted: #94a3b8;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
       --mono: "JetBrains Mono", "Fira Code", Consolas, monospace;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      background: radial-gradient(circle at 15% 10%, #131c31 0%, var(--bg-primary) 55%);
-      color: var(--text-main);
-      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      line-height: 1.5;
-      min-height: 100vh;
-      padding: 24px;
+      background: radial-gradient(circle at 15% 0%, #162238 0%, var(--bg) 55%);
+      color: var(--text);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      padding: 18px;
+      line-height: 1.45;
     }
-    .container { max-width: 1360px; margin: 0 auto; }
+    .container { max-width: 1380px; margin: 0 auto; }
     header {
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-      padding: 20px 26px; margin-bottom: 24px;
-      background: var(--bg-card); backdrop-filter: blur(16px);
-      border: 1px solid var(--border); border-radius: 16px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 16px 22px; margin-bottom: 18px; backdrop-filter: blur(12px);
     }
-    .brand h1 { font-size: 1.45rem; font-weight: 700; letter-spacing: 0.04em; color: #fff; }
-    .brand p { font-size: 0.86rem; color: var(--text-muted); margin-top: 2px; }
-    .badges { display: flex; gap: 10px; flex-wrap: wrap; }
+    header h1 { font-size: 1.3rem; letter-spacing: 0.03em; }
+    header p { font-size: 0.82rem; color: var(--muted); margin-top: 2px; }
+    .badges { display: flex; flex-wrap: wrap; gap: 8px; }
     .badge {
-      padding: 6px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 600;
-      background: rgba(56, 189, 248, 0.12); color: var(--accent); border: 1px solid rgba(56, 189, 248, 0.28);
+      font-size: 0.75rem; font-weight: 600; padding: 5px 11px; border-radius: 999px;
+      background: rgba(56, 189, 248, 0.12); color: var(--accent); border: 1px solid rgba(56, 189, 248, 0.3);
     }
-    .badge.green {
-      background: rgba(16, 185, 129, 0.14); color: #34d399; border-color: rgba(16, 185, 129, 0.35);
-    }
-    .grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 20px; }
-    .card {
-      background: var(--bg-card); backdrop-filter: blur(14px);
-      border: 1px solid var(--border); border-radius: 16px; padding: 20px;
-    }
+    .badge.ok { background: rgba(16, 185, 129, 0.14); color: #34d399; border-color: rgba(16, 185, 129, 0.35); }
+    .badge.warn { background: rgba(245, 158, 11, 0.14); color: #fbbf24; border-color: rgba(245, 158, 11, 0.35); }
+
+    .grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; }
     .col-12 { grid-column: span 12; }
     .col-7 { grid-column: span 7; }
-    .col-5 { grid-column: span 5; }
     .col-6 { grid-column: span 6; }
-    @media (max-width: 1024px) {
-      .col-7, .col-5, .col-6 { grid-column: span 12; }
+    .col-5 { grid-column: span 5; }
+    @media (max-width: 980px) {
+      .col-7, .col-6, .col-5 { grid-column: span 12; }
     }
-    h2 {
-      font-size: 0.98rem; text-transform: uppercase; letter-spacing: 0.06em;
-      color: var(--text-muted); margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center;
+
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 18px; backdrop-filter: blur(12px);
     }
-    .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+    .card h2 {
+      font-size: 0.92rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted);
+      margin-bottom: 14px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
+    }
+
     button {
-      cursor: pointer; border: 1px solid var(--border); border-radius: 10px;
-      padding: 10px 16px; font-size: 0.86rem; font-weight: 600;
-      background: #1e293b; color: var(--text-main); transition: all 0.18s ease;
+      cursor: pointer; border: 1px solid var(--border); border-radius: 9px;
+      padding: 9px 14px; font-size: 0.83rem; font-weight: 600;
+      background: #1e293b; color: var(--text); transition: 0.15s;
     }
-    button:hover { border-color: var(--accent); background: #26354d; }
-    button.primary { background: var(--accent); color: #06101d; border-color: var(--accent); }
+    button:hover { border-color: var(--accent); background: #27364f; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.primary { background: var(--accent); color: #061220; border-color: var(--accent); }
     button.primary:hover { background: #7dd3fc; }
-    button.danger { background: rgba(244, 63, 94, 0.14); border-color: rgba(244, 63, 94, 0.4); color: #fda4af; }
-    button.danger:hover { background: rgba(244, 63, 94, 0.25); }
-    button.heal { background: rgba(16, 185, 129, 0.14); border-color: rgba(16, 185, 129, 0.4); color: #6ee7b7; }
+    button.ok { background: rgba(16, 185, 129, 0.16); border-color: rgba(16, 185, 129, 0.45); color: #6ee7b7; }
+    button.danger { background: rgba(244, 63, 94, 0.15); border-color: rgba(244, 63, 94, 0.45); color: #fda4af; }
+
     input[type="text"] {
-      width: 100%; padding: 10px 14px; border-radius: 10px;
-      background: var(--bg-panel); border: 1px solid var(--border);
-      color: var(--text-main); font-family: var(--mono); font-size: 0.85rem; margin-bottom: 10px;
+      width: 100%; padding: 9px 12px; border-radius: 9px;
+      background: var(--panel); border: 1px solid var(--border);
+      color: var(--text); font-family: var(--mono); font-size: 0.85rem;
     }
-    .kv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
-    .kv {
-      background: var(--bg-panel); border: 1px solid var(--border);
-      border-radius: 10px; padding: 10px 12px;
+    input[type="text"]:focus { outline: none; border-color: var(--accent); }
+
+    /* Визуальный конвейер шифрования */
+    .pipeline {
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 12px;
     }
-    .kv-label { font-size: 0.74rem; color: var(--text-muted); text-transform: uppercase; }
-    .kv-val { font-family: var(--mono); font-size: 0.82rem; color: #e2e8f0; margin-top: 4px; word-break: break-all; }
+    @media (max-width: 900px) { .pipeline { grid-template-columns: 1fr; } }
+    .pipe-step {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+      padding: 11px; position: relative; transition: all 0.25s ease;
+    }
+    .pipe-step.active {
+      border-color: var(--emerald); box-shadow: 0 0 18px rgba(16, 185, 129, 0.22);
+      background: rgba(16, 185, 129, 0.08);
+    }
+    .pipe-num { font-size: 0.7rem; font-weight: 700; color: var(--accent); text-transform: uppercase; }
+    .pipe-title { font-size: 0.85rem; font-weight: 700; margin: 3px 0; }
+    .pipe-val { font-family: var(--mono); font-size: 0.74rem; color: var(--muted); word-break: break-all; }
+
+    .kv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+    .kv { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+    .kv-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; }
+    .kv-val { font-family: var(--mono); font-size: 0.8rem; margin-top: 3px; word-break: break-all; }
+
     .console {
-      background: #070a10; border: 1px solid var(--border); border-radius: 12px;
-      padding: 14px; font-family: var(--mono); font-size: 0.81rem;
-      max-height: 290px; overflow-y: auto; color: #cbd5e1;
+      background: #05080f; border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px; font-family: var(--mono); font-size: 0.79rem;
+      max-height: 270px; overflow-y: auto;
     }
-    .log-entry { padding: 8px 10px; border-bottom: 1px solid rgba(148,163,184,0.1); }
-    .log-entry:last-child { border-bottom: none; }
+    .log-item { padding: 8px 9px; border-bottom: 1px solid rgba(148,163,184,0.1); }
+    .log-item:last-child { border-bottom: none; }
     .tag {
-      display: inline-block; padding: 2px 8px; border-radius: 6px;
-      font-size: 0.73rem; font-weight: 700; margin-right: 8px;
+      display: inline-block; padding: 2px 7px; border-radius: 5px;
+      font-size: 0.7rem; font-weight: 700; margin-right: 6px;
     }
-    .tag-ok { background: rgba(16, 185, 129, 0.18); color: #34d399; }
-    .tag-block { background: rgba(244, 63, 94, 0.2); color: #fb7185; }
-    .tag-info { background: rgba(56, 189, 248, 0.18); color: #38bdf8; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
-    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
-    th { color: var(--text-muted); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; }
-    td.mono { font-family: var(--mono); }
+    .t-ok { background: rgba(16,185,129,0.18); color: #34d399; }
+    .t-info { background: rgba(56,189,248,0.18); color: #38bdf8; }
+    .t-warn { background: rgba(245,158,11,0.18); color: #fbbf24; }
+    .t-err { background: rgba(244,63,94,0.22); color: #fb7185; }
+    .mono { font-family: var(--mono); }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
-      <div class="brand">
-        <h1>AEGIS-PQ-768 // NTT-ACCELERATED LATTICE LAB v2.0</h1>
-        <p>FIPS 203 NTT O(N log N) over Z<sub>3329</sub>[X]/(X<sup>256</sup>+1) + NIST SP 800-227 Dual-PRF + Keccak Duplex Sponge</p>
+      <div>
+        <h1>AEGIS-PQ-768 v3.0 // VISUAL PQC &amp; E2EE LAB</h1>
+        <p>FIPS 203 ML-KEM-768 (NTT) + NIST SP 800-227 Dual-PRF + Keccak Duplex Sponge Ratchet</p>
       </div>
       <div class="badges">
-        <span class="badge green" id="ntt-badge">NTT O(N log N) Active</span>
-        <span class="badge">NIST Level 3 (128-bit Quantum)</span>
-        <span class="badge">Per-Message FS + PCS</span>
+        <span class="badge ok" id="conn-badge">Подключение...</span>
+        <span class="badge" id="ntt-badge">NTT O(N log N)</span>
+        <span class="badge" id="epoch-badge">Epoch 0 / Msg #0</span>
       </div>
     </header>
 
     <div class="grid">
-      <div class="card col-7">
+      <!-- ПАНЕЛЬ 1: ЕДИНЫЙ КОД КАНАЛА ДЛЯ ПК И ТЕЛЕФОНА -->
+      <div class="card col-12" style="border-color: rgba(56, 189, 248, 0.4);">
         <h2>
-          <span>1. Гибридное решёточное рукопожатие (Mutual Authenticated KEM)</span>
-          <button class="primary" onclick="doHandshake()">Выполнить Handshake</button>
+          <span>1. Подключение устройств по единому коду канала (Pair Code)</span>
+          <button onclick="rekeyRoom()">Перегенерировать ключи комнаты (Re-Key)</button>
         </h2>
-        <div class="kv-grid" id="hs-metrics">
-          <div class="kv"><div class="kv-label">Алгебраическое кольцо</div><div class="kv-val" id="m-ring">Ожидание запуска...</div></div>
-          <div class="kv"><div class="kv-label">Время генерации + NTT KEM</div><div class="kv-val" id="m-lat">—</div></div>
-          <div class="kv"><div class="kv-label">Размеры пакетов (EK / CT)</div><div class="kv-val" id="m-sizes">1184 Б / 1088 Б</div></div>
-          <div class="kv"><div class="kv-label">Dual-PRF Root Key</div><div class="kv-val" id="m-root">—</div></div>
-          <div class="kv"><div class="kv-label">Классический секрет S1</div><div class="kv-val" id="m-s1">—</div></div>
-          <div class="kv"><div class="kv-label">Решёточный секрет S2</div><div class="kv-val" id="m-s2">—</div></div>
+        <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px;">
+          <input type="text" id="room-input" placeholder="Введите код (например: 8842)" style="max-width: 220px; text-transform: uppercase; font-weight: 700; letter-spacing: 0.08em;" onkeydown="if(event.key==='Enter') connectRoom(false)" />
+          <button class="primary" onclick="connectRoom(false)">Подключить канал</button>
+          <button onclick="createRandomRoom()">Сгенерировать случайный код</button>
+          <span class="mono" style="font-size: 0.8rem; color: var(--muted);" id="room-hint">
+            Введите одинаковый код на ПК и телефоне — оба устройства попадут в одну изолированную E2EE-комнату.
+          </span>
         </div>
-        <div class="kv" style="margin-top: 10px;">
-          <div class="kv-label">Коэффициенты полинома шифротекста v(X) в кольце Z<sub>3329</sub> (первые 12 из 256)</div>
-          <div class="kv-val" id="m-poly">[ Выполните рукопожатие для вычисления векторов решётки ]</div>
-        </div>
-      </div>
 
-      <div class="card col-5">
-        <h2><span>2. Шифрование в дуплексной губке (Sponge AEAD)</span></h2>
-        <input type="text" id="plaintext-input" value="UZCARD-CLEARING-2026 | TXN:99401 | 85,000,000 UZS" />
-        <div class="btn-row">
-          <button class="primary" onclick="sendMessage()">Зашифровать и провернуть губку</button>
-        </div>
         <div class="kv-grid">
-          <div class="kv"><div class="kv-label">Текущая эпоха / Счётчик</div><div class="kv-val" id="s-epoch">Epoch 0 / Msg #0</div></div>
-          <div class="kv"><div class="kv-label">Затирание прошлого ключа</div><div class="kv-val" id="s-zero">ZEROIZED (RAM Clean)</div></div>
-        </div>
-        <div class="kv" style="margin-top: 10px;">
-          <div class="kv-label">Эволюция состояния губки (S<sub>i</sub> &rarr; S<sub>i+1</sub>)</div>
-          <div class="kv-val" id="s-state">—</div>
+          <div class="kv"><div class="kv-label">Активная комната</div><div class="kv-val" id="k-room">—</div></div>
+          <div class="kv"><div class="kv-label">Решётка ML-KEM-768</div><div class="kv-val" id="k-ring">—</div></div>
+          <div class="kv"><div class="kv-label">Dual-PRF Root Key (SHA3)</div><div class="kv-val" id="k-root">—</div></div>
+          <div class="kv"><div class="kv-label">Текущее состояние губки (1600 бит)</div><div class="kv-val" id="k-sponge">—</div></div>
         </div>
       </div>
 
-      <div class="card col-6">
-        <h2><span>3. Симуляция активных и квантовых атак</span></h2>
-        <div class="btn-row">
-          <button class="danger" onclick="runAttack('quantum_shor')">Квантовый взлом S1 (Shor)</button>
-          <button class="danger" onclick="runAttack('ram_dump')">Дамп RAM (Cold-Boot)</button>
-          <button class="heal" onclick="runAttack('pcs_heal')">Решёточный шаг (PCS Heal)</button>
-          <button class="danger" onclick="runAttack('replay')">Повтор пакета (Replay)</button>
-          <button class="danger" onclick="runAttack('header_bitflip')">Подмена заголовка (MITM)</button>
-          <button class="danger" onclick="runAttack('packet_loss')">Потеря 3 пакетов UDP</button>
-        </div>
-        <div class="console" id="attack-console">
-          <div class="log-entry"><span class="tag tag-info">READY</span>Стенд готов. Выберите вектор атаки для проверки математических гарантий AEGIS-PQ-768.</div>
-        </div>
-      </div>
-
-      <div class="card col-6">
-        <h2>
-          <span>4. Статистический аудит случайности (NIST SP 800-22)</span>
-          <button onclick="runNistAudit()">Запустить тест (16 КБ)</button>
-        </h2>
-        <div class="kv-grid" id="nist-grid">
-          <div class="kv"><div class="kv-label">Frequency (Monobit) p-value</div><div class="kv-val" id="n-mono">—</div></div>
-          <div class="kv"><div class="kv-label">Runs Test p-value</div><div class="kv-val" id="n-runs">—</div></div>
-          <div class="kv"><div class="kv-label">Энтропия Шеннона (макс. 8.0)</div><div class="kv-val" id="n-ent">—</div></div>
-          <div class="kv"><div class="kv-label">Вердикт NIST STS</div><div class="kv-val" id="n-verdict">Нажмите «Запустить тест»</div></div>
-        </div>
-        <div class="console" style="margin-top: 12px; max-height: 155px;" id="msg-log">
-          <div class="log-entry"><span class="tag tag-info">LOG</span>Журнал зашифрованных кадров сессии пуст.</div>
-        </div>
-      </div>
-
-      
-      <div class="card col-12" style="border-color: rgba(56, 189, 248, 0.35);">
-        <h2>
-          <span>E2EE-обменник файлов и сообщений между устройствами (Chunked Sponge AEAD + SHA3-256)</span>
-          <span class="badge green" id="sync-status">Канал: не подключен</span>
-        </h2>
-        <div class="kv" style="margin-bottom: 14px; border-color: rgba(56, 189, 248, 0.4); display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;">
-          <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
-            <span class="kv-label" style="font-weight: 700; color: var(--accent);">КОД КАНАЛА:</span>
-            <input type="text" id="room-code-input" placeholder="Например: 7749" maxlength="20" style="width: 170px; margin-bottom: 0; text-transform: uppercase; font-weight: 700; letter-spacing: 0.08em;" onkeydown="if(event.key==='Enter') joinRoom()" />
-            <button class="primary" onclick="joinRoom()">Подключить канал</button>
-            <button onclick="generateRoomCode()">Новый код</button>
-          </div>
-          <div class="mono" style="font-size: 0.78rem; color: var(--text-muted);" id="room-info-text">
-            Введите одинаковый код на ПК и телефоне для объединения канала
-          </div>
-        </div>
-        <div class="grid" style="display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px;">
-          <div class="col-6">
-            <div class="kv" style="margin-bottom: 12px;">
-              <div class="kv-label">1. Выберите файл (до 25 МБ) для шифрования по чанкам (64 КБ)</div>
-              <input type="file" id="e2ee-file-input" style="margin-top: 8px; color: var(--text-main); width: 100%;" />
-              <div style="margin-top: 10px; display: flex; gap: 10px; align-items: center;">
-                <button class="primary" onclick="uploadEncryptedFile()">Зашифровать и отправить файл</button>
-                <span id="upload-progress-text" class="mono" style="font-size: 0.8rem; color: var(--accent);">Ожидание файла...</span>
-              </div>
-              <div style="width: 100%; height: 6px; background: #1e293b; border-radius: 999px; margin-top: 10px; overflow: hidden;">
-                <div id="upload-progress-bar" style="width: 0%; height: 100%; background: var(--emerald); transition: width 0.15s;"></div>
-              </div>
-            </div>
-            <div class="kv" style="margin-bottom: 10px;">
-              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 8px;">
-                <div class="kv-label">Быстрый E2EE-чат между устройствами (Enter — отправить)</div>
-                <button style="padding: 3px 8px; font-size: 0.72rem;" onclick="clearChat()">Очистить</button>
-              </div>
-              <div style="display: flex; gap: 8px;">
-                <input type="text" id="quick-chat-input" placeholder="Напишите сообщение или вставьте ссылку/код..." style="margin-bottom: 0;" onkeydown="if(event.key==='Enter') sendQuickChat()" />
-                <button class="primary" onclick="sendQuickChat()" style="white-space: nowrap;">Отправить</button>
-              </div>
-            </div>
-            <div class="console" style="max-height: 210px;" id="shared-msg-box">
-              <div class="log-entry"><span class="tag tag-info">CHANNEL</span>Чат пуст. Напишите сообщение выше — оно зашифруется через Sponge AEAD и появится на втором устройстве.</div>
-            </div>
-          </div>
-
-          <div class="col-6">
-            <div class="kv-label" style="margin-bottom: 8px;">2. Зашифрованные файлы в канале (доступны на всех устройствах)</div>
-            <div class="console" style="max-height: 280px;" id="encrypted-files-list">
-              <div class="log-entry"><span class="tag tag-info">VAULT</span>Файлов пока нет. Загрузите файл слева — каждый чанк будет зашифрован отдельным шагом губки.</div>
-            </div>
-          </div>
-        </div>
-      </div>
-
+      <!-- ПАНЕЛЬ 2: НАГЛЯДНАЯ ВИЗУАЛИЗАЦИЯ ПРОЦЕССА ШИФРОВАНИЯ -->
       <div class="card col-12">
         <h2>
-          <span>5. Сравнительный бенчмарк с текущими стандартами</span>
-          <button onclick="runBench()">Запустить замер производительности</button>
+          <span>2. Визуализация криптографического конвейера в реальном времени (X-Ray)</span>
+          <span class="mono" style="font-size: 0.76rem; color: var(--accent);" id="xray-status">Отправьте сообщение или файл, чтобы увидеть пошаговую работу губки</span>
         </h2>
-        <table>
-          <thead>
-            <tr>
-              <th>Криптографическая система</th>
-              <th>Квантовая стойкость</th>
-              <th>Forward Secrecy</th>
-              <th>Самовосстановление (PCS)</th>
-              <th>Средняя задержка</th>
-            </tr>
-          </thead>
-          <tbody id="bench-body">
-            <tr><td colspan="5" style="color: var(--text-muted);">Нажмите «Запустить замер производительности» для сравнения RSA-2048, O'zDSt ECDH и AEGIS-PQ-768 (NTT).</td></tr>
-          </tbody>
-        </table>
+        <div class="pipeline">
+          <div class="pipe-step" id="step-1">
+            <div class="pipe-num">Этап 1 • Вход</div>
+            <div class="pipe-title">Открытые данные</div>
+            <div class="pipe-val" id="p-in">Ожидание ввода...</div>
+          </div>
+          <div class="pipe-step" id="step-2">
+            <div class="pipe-num">Этап 2 • Состояние S_t</div>
+            <div class="pipe-title">Снимок губки ДО</div>
+            <div class="pipe-val" id="p-before">—</div>
+          </div>
+          <div class="pipe-step" id="step-3">
+            <div class="pipe-num">Этап 3 • Keccak-f[1600]</div>
+            <div class="pipe-title">Absorb &amp; Squeeze</div>
+            <div class="pipe-val" id="p-op">Перестановка + AEAD тег</div>
+          </div>
+          <div class="pipe-step" id="step-4">
+            <div class="pipe-num">Этап 4 • Forward Secrecy</div>
+            <div class="pipe-title">Зануление S_t -> S_{t+1}</div>
+            <div class="pipe-val" id="p-after">—</div>
+          </div>
+          <div class="pipe-step" id="step-5">
+            <div class="pipe-num">Этап 5 • Выход в сеть</div>
+            <div class="pipe-title">Шифротекст + Тег</div>
+            <div class="pipe-val" id="p-out">—</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ПАНЕЛЬ 3: ЗАЩИЩЁННЫЙ ЧАТ МЕЖДУ УСТРОЙСТВАМИ -->
+      <div class="card col-6">
+        <h2>
+          <span>3. Защищённый E2EE-чат (ПК ↔ Телефон)</span>
+          <button style="padding: 4px 9px; font-size: 0.74rem;" onclick="clearChat()">Очистить чат</button>
+        </h2>
+        <div style="display: flex; gap: 8px; margin-bottom: 10px;">
+          <input type="text" id="chat-input" placeholder="Введите текст, ссылку или пароль (Enter — отправить)..." onkeydown="if(event.key==='Enter') sendMessage()" />
+          <button class="primary" id="btn-send-msg" onclick="sendMessage()">Отправить</button>
+        </div>
+        <div class="console" id="chat-box" style="max-height: 280px;">
+          <div class="log-item"><span class="tag t-info">INFO</span>Сообщений пока нет. Напишите текст выше.</div>
+        </div>
+      </div>
+
+      <!-- ПАНЕЛЬ 4: ЗАЩИЩЁННАЯ ПЕРЕДАЧА ФАЙЛОВ ПО ЧАНКАМ -->
+      <div class="card col-6">
+        <h2>
+          <span>4. Передача файлов по чанкам (64 КБ + SHA3-256)</span>
+          <span class="mono" style="font-size: 0.74rem; color: var(--emerald);" id="file-status-lbl">Готов к передаче</span>
+        </h2>
+        <div class="kv" style="margin-bottom: 10px;">
+          <input type="file" id="file-input" style="color: var(--text); width: 100%; margin-bottom: 8px;" />
+          <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+            <button class="primary" id="btn-upload-file" onclick="uploadFile()">Зашифровать и отправить файл</button>
+            <span class="mono" style="font-size: 0.76rem; color: var(--muted);" id="file-pct-lbl">0%</span>
+          </div>
+          <div style="width: 100%; height: 6px; background: #1e293b; border-radius: 999px; margin-top: 8px; overflow: hidden;">
+            <div id="file-bar" style="width: 0%; height: 100%; background: var(--emerald); transition: width 0.15s;"></div>
+          </div>
+        </div>
+        <div class="console" id="files-box" style="max-height: 220px;">
+          <div class="log-item"><span class="tag t-info">VAULT</span>Файлов в комнате пока нет.</div>
+        </div>
+      </div>
+
+      <!-- ПАНЕЛЬ 5: ЖИВОЙ ЖУРНАЛ ПРОЦЕССОВ И ОШИБОК (DEBUG TRACE) -->
+      <div class="card col-7">
+        <h2>
+          <span>5. Живой трассировщик процессов и ошибок (Diagnostics)</span>
+          <span class="mono" style="font-size: 0.74rem; color: var(--muted);">Показывает каждый шаг и любую ошибку</span>
+        </h2>
+        <div class="console" id="trace-box" style="max-height: 240px;"></div>
+      </div>
+
+      <!-- ПАНЕЛЬ 6: ПРОВЕРКА ЗАЩИТЫ ОТ АТАК -->
+      <div class="card col-5">
+        <h2><span>6. Симуляция атак на канал</span></h2>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
+          <button class="danger" onclick="runAttack('quantum_shor')">Квантовый взлом (Shor)</button>
+          <button class="ok" onclick="runAttack('pcs_heal')">Решёточное лечение (PCS)</button>
+          <button class="danger" onclick="runAttack('replay')">Повтор пакета (Replay)</button>
+          <button class="danger" onclick="runAttack('header_bitflip')">Подмена заголовка</button>
+        </div>
+        <div class="console" id="attack-box" style="max-height: 175px;">
+          <div class="log-item"><span class="tag t-info">READY</span>Нажмите на любой вектор атаки для проверки защиты текущей комнаты.</div>
+        </div>
       </div>
     </div>
   </div>
 
   <script>
-    function logAttack(tagClass, tagText, title, detail) {
-      const box = document.getElementById('attack-console');
+    const DEVICE = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? 'Mobile' : 'Desktop';
+    let ROOM = localStorage.getItem('aegis_v3_room') || '8842';
+    let lastMsgCount = -1;
+    let lastFileCount = -1;
+
+    function clientLog(level, step, detail) {
+      const box = document.getElementById('trace-box');
+      const cls = level === 'ERR' ? 't-err' : (level === 'WARN' ? 't-warn' : (level === 'OK' ? 't-ok' : 't-info'));
+      const timeStr = new Date().toTimeString().slice(0, 8);
       const div = document.createElement('div');
-      div.className = 'log-entry';
-      div.innerHTML = `<span class="tag ${tagClass}">${tagText}</span><strong>${title}</strong><br><span style="color:#94a3b8">${detail}</span>`;
+      div.className = 'log-item';
+      div.innerHTML = `<span class="tag ${cls}">${timeStr} • ${step}</span><span>${detail}</span>`;
       box.prepend(div);
     }
 
-    async function doHandshake(forceNew = true) {
-      const res = await fetch(forceNew ? '/api/handshake' : '/api/status', { method: forceNew ? 'POST' : 'GET' });
-      const data = await res.json();
-      document.getElementById('ntt-badge').textContent = data.lattice_math.ntt_backend;
-      document.getElementById('m-ring').textContent = `${data.lattice_math.ring} (k=${data.lattice_math.module_rank_k})`;
-      document.getElementById('m-lat').textContent = `${data.latency_ms} мс`;
-      document.getElementById('m-sizes').textContent = `${data.sizes.pq_public_key_bytes} Б / ${data.sizes.pq_ciphertext_bytes} Б`;
-      document.getElementById('m-root').textContent = data.dual_prf_root_hex.slice(0, 32) + '...';
-      document.getElementById('m-s1').textContent = data.classical_s1_hex.slice(0, 24) + '...';
-      document.getElementById('m-s2').textContent = data.lattice_s2_hex.slice(0, 24) + '...';
-      document.getElementById('m-poly').textContent = `[ ${data.lattice_math.v_sample_coeffs.join(', ')}, ... ]`;
-      document.getElementById('s-state').textContent = data.sponge_state_hex + '...';
-      document.getElementById('s-epoch').textContent = 'Epoch 0 / Msg #0';
-      logAttack('tag-ok', 'HANDSHAKE', `Гибридная сессия (${data.lattice_math.ntt_backend})`, `Root Key синтезирован через Dual-PRF за ${data.latency_ms} мс.`);
-    }
+    function animatePipeline(inText, beforeHex, opText, afterHex, outHex) {
+      document.getElementById('p-in').textContent = inText;
+      document.getElementById('p-before').textContent = beforeHex || '—';
+      document.getElementById('p-op').textContent = opText;
+      document.getElementById('p-after').textContent = (afterHex || '—') + ' (Old Zeroized)';
+      document.getElementById('p-out').textContent = outHex || '—';
 
-    async function sendMessage() {
-      const pt = document.getElementById('plaintext-input').value;
-      const res = await fetch('/api/send', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ plaintext: pt })
-      });
-      const data = await res.json();
-      document.getElementById('s-epoch').textContent = `Epoch ${data.epoch} / Msg #${data.msg_index}`;
-      document.getElementById('s-state').textContent = `${data.state_before} -> ${data.state_after}`;
-
-      const log = document.getElementById('msg-log');
-      const row = document.createElement('div');
-      row.className = 'log-entry';
-      row.innerHTML = `<span class="tag tag-ok">E${data.epoch}:#${data.msg_index}</span>CT: ${data.ciphertext_hex.slice(0, 36)}... | Decrypted: "${data.decrypted}"`;
-      log.prepend(row);
-    }
-
-    async function runAttack(type) {
-      const res = await fetch('/api/attack', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ attack_type: type })
-      });
-      const data = await res.json();
-      const isGood = ['BLOCKED', 'IMMUNE', 'FORWARD_SECURE', 'HEALED', 'RESILIENT'].includes(data.verdict);
-      logAttack(isGood ? 'tag-ok' : 'tag-block', data.verdict, data.attack, `${data.mechanism}: ${data.detail}`);
-      if (data.new_epoch !== undefined) {
-        document.getElementById('s-epoch').textContent = `Epoch ${data.new_epoch} / Msg #0`;
+      for (let i = 1; i <= 5; i++) {
+        const el = document.getElementById(`step-${i}`);
+        setTimeout(() => {
+          el.classList.add('active');
+          setTimeout(() => el.classList.remove('active'), 900);
+        }, (i - 1) * 110);
       }
     }
 
-    async function runNistAudit() {
-      document.getElementById('n-verdict').textContent = 'Вычисление...';
-      const res = await fetch('/api/nist-audit');
-      const d = await res.json();
-      document.getElementById('n-mono').textContent = `${d.monobit_p_value} (${d.monobit_pass ? 'PASS' : 'FAIL'})`;
-      document.getElementById('n-runs').textContent = `${d.runs_p_value} (${d.runs_pass ? 'PASS' : 'FAIL'})`;
-      document.getElementById('n-ent').textContent = `${d.shannon_entropy_bits_per_byte} бит/байт`;
-      document.getElementById('n-verdict').textContent = d.nist_verdict;
+    async function apiFetch(url, options = {}) {
+      try {
+        const res = await fetch(url, options);
+        const contentType = res.headers.get('content-type') || '';
+        if (!res.ok) {
+          let errText = `HTTP ${res.status}`;
+          if (contentType.includes('application/json')) {
+            const j = await res.json();
+            errText = j.detail || JSON.stringify(j);
+          } else {
+            errText = await res.text();
+          }
+          throw new Error(errText);
+        }
+        return contentType.includes('application/json') ? await res.json() : res;
+      } catch (err) {
+        clientLog('ERR', 'NETWORK/API ERROR', `${url} -> ${err.message}`);
+        throw err;
+      }
     }
 
-    async function runBench() {
-      const tbody = document.getElementById('bench-body');
-      tbody.innerHTML = '<tr><td colspan="5">Выполняются замеры...</td></tr>';
-      const res = await fetch('/api/benchmark');
-      const data = await res.json();
-      tbody.innerHTML = data.results.map(r => `
-        <tr>
-          <td><strong>${r.name}</strong></td>
-          <td class="mono">${r.quantum_bits} бит</td>
-          <td>${r.forward_secrecy}</td>
-          <td>${r.pcs_healing}</td>
-          <td class="mono">${r.latency_ms} мс</td>
-        </tr>
-      `).join('');
+    function createRandomRoom() {
+      const rnd = String(Math.floor(1000 + Math.random() * 9000));
+      document.getElementById('room-input').value = rnd;
+      connectRoom(false);
     }
 
-    window.addEventListener('DOMContentLoaded', doHandshake);
+    async function rekeyRoom() {
+      await connectRoom(true);
+    }
+
+    async function connectRoom(forceNew = false) {
+      const inp = document.getElementById('room-input');
+      const code = (inp.value || ROOM).trim().toUpperCase();
+      if (!code) return;
+      ROOM = code;
+      inp.value = ROOM;
+      localStorage.setItem('aegis_v3_room', ROOM);
+
+      document.getElementById('conn-badge').textContent = 'Рукопожатие...';
+      const data = await apiFetch('/api/room/connect', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ room_code: ROOM, force_new_handshake: forceNew })
+      });
+
+      const t = data.telemetry;
+      document.getElementById('conn-badge').textContent = `Канал #${t.room_code} • ${DEVICE}`;
+      document.getElementById('ntt-badge').textContent = t.lattice_math.ntt_backend;
+      document.getElementById('epoch-badge').textContent = `Epoch ${data.epoch} / Msg #${data.msg_index}`;
+      document.getElementById('k-room').textContent = `#${t.room_code} (${t.latency_ms} мс)`;
+      document.getElementById('k-ring').textContent = `${t.lattice_math.ring} (k=${t.lattice_math.module_rank_k})`;
+      document.getElementById('k-root').textContent = t.dual_prf_root_hex.slice(0, 32) + '...';
+      document.getElementById('k-sponge').textContent = data.sponge_current_hex + '...';
+
+      lastMsgCount = -1;
+      lastFileCount = -1;
+      await syncRoom();
+    }
+
+    async function sendMessage() {
+      const inp = document.getElementById('chat-input');
+      const btn = document.getElementById('btn-send-msg');
+      const text = inp.value.trim();
+      if (!text) return;
+
+      btn.disabled = true;
+      try {
+        const rec = await apiFetch('/api/message/send', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ room_code: ROOM, sender: DEVICE, plaintext: text })
+        });
+        inp.value = '';
+        document.getElementById('xray-status').textContent = `Зашифровано за ${rec.latency_ms} мс (Epoch ${rec.epoch}, Msg #${rec.msg_index})`;
+        animatePipeline(
+          `"${text.slice(0, 28)}${text.length > 28 ? '...' : ''}" (${rec.plaintext_bytes} Б)`,
+          rec.state_before,
+          `Sponge Absorb + Nonce ${rec.nonce_hex.slice(0, 12)}...`,
+          rec.state_after,
+          `${rec.ciphertext_hex.slice(0, 32)}... (${rec.ciphertext_bytes} Б)`
+        );
+        await syncRoom();
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function clearChat() {
+      await apiFetch(`/api/room/clear?room_code=${encodeURIComponent(ROOM)}`, { method: 'POST' });
+      lastMsgCount = -1;
+      await syncRoom();
+    }
+
+    function copyText(btn, text) {
+      navigator.clipboard.writeText(text);
+      const old = btn.textContent;
+      btn.textContent = 'Готово!';
+      setTimeout(() => btn.textContent = old, 1200);
+    }
+
+    async function uploadFile() {
+      const inp = document.getElementById('file-input');
+      const btn = document.getElementById('btn-upload-file');
+      const file = inp.files[0];
+      if (!file) {
+        alert('Сначала выберите файл!');
+        return;
+      }
+      if (file.size > 25 * 1024 * 1024) {
+        alert('Максимальный размер файла для бесплатного сервера Render — 25 МБ.');
+        return;
+      }
+
+      btn.disabled = true;
+      const CHUNK_SIZE = 64 * 1024;
+      const totalChunks = Math.max(1, Math.ceil(file.size / CHUNK_SIZE));
+      const bar = document.getElementById('file-bar');
+      const pctLbl = document.getElementById('file-pct-lbl');
+      const statusLbl = document.getElementById('file-status-lbl');
+
+      try {
+        statusLbl.textContent = `Инициализация (${totalChunks} чанков)...`;
+        bar.style.width = '4%';
+
+        const initData = await apiFetch('/api/files/init', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            room_code: ROOM,
+            filename: file.name,
+            mime_type: file.type || 'application/octet-stream',
+            total_size: file.size,
+            total_chunks: totalChunks,
+            sender: DEVICE
+          })
+        });
+
+        for (let i = 0; i < totalChunks; i++) {
+          const slice = file.slice(i * CHUNK_SIZE, Math.min(file.size, (i + 1) * CHUNK_SIZE));
+          const fd = new FormData();
+          fd.append('room_code', ROOM);
+          fd.append('file_id', initData.file_id);
+          fd.append('chunk_index', String(i));
+          fd.append('chunk', slice, file.name);
+
+          const cData = await apiFetch('/api/files/chunk', { method: 'POST', body: fd });
+          const pct = Math.round(((i + 1) / totalChunks) * 100);
+          bar.style.width = pct + '%';
+          pctLbl.textContent = `${pct}% (${i + 1}/${totalChunks})`;
+          statusLbl.textContent = `Чанк ${i + 1}/${totalChunks} зашифрован (${cData.latency_ms} мс)`;
+
+          animatePipeline(
+            `${file.name} [Чанк ${i + 1}/${totalChunks}]`,
+            cData.state_before,
+            `Keccak Sponge Step #${cData.msg_index}`,
+            cData.state_after,
+            `${cData.ciphertext_preview}...`
+          );
+        }
+
+        statusLbl.textContent = 'Файл зашифрован и доставлен!';
+        inp.value = '';
+        lastFileCount = -1;
+        await syncRoom();
+      } catch (err) {
+        statusLbl.textContent = 'Ошибка при передаче файла!';
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function downloadFile(fileId, filename) {
+      clientLog('INFO', 'DOWNLOAD', `Запрос на расшифровку файла «${filename}»...`);
+      try {
+        const res = await apiFetch(`/api/files/${fileId}/download?room_code=${encodeURIComponent(ROOM)}`);
+        const sha3 = res.headers.get('X-AEGIS-SHA3-256') || '';
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        clientLog('OK', 'DECRYPTED', `Файл «${filename}» успешно расшифрован. SHA3-256: ${sha3.slice(0, 24)}...`);
+      } catch (err) {
+        alert('ОШИБКА ПРОВЕРКИ ЦЕЛОСТНОСТИ:\n' + err.message);
+      }
+    }
+
+    async function tamperFile(fileId) {
+      await apiFetch(`/api/files/${fileId}/tamper?room_code=${encodeURIComponent(ROOM)}`, { method: 'POST' });
+      lastFileCount = -1;
+      await syncRoom();
+    }
+
+    async function runAttack(type) {
+      const data = await apiFetch('/api/attack', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ room_code: ROOM, attack_type: type })
+      });
+      const box = document.getElementById('attack-box');
+      const div = document.createElement('div');
+      div.className = 'log-item';
+      div.innerHTML = `<span class="tag t-ok">${data.verdict}</span><strong>${data.attack}</strong><br><span style="color:var(--muted)">${data.detail}</span>`;
+      box.prepend(div);
+      await syncRoom();
+    }
+
+    async function syncRoom() {
+      try {
+        const data = await apiFetch(`/api/room/sync?room_code=${encodeURIComponent(ROOM)}`);
+        document.getElementById('epoch-badge').textContent = `Epoch ${data.epoch} / Msg #${data.msg_index}`;
+        document.getElementById('k-sponge').textContent = data.sponge_current_hex + '...';
+
+        // Обновляем трассировщик с сервера
+        const tBox = document.getElementById('trace-box');
+        if (data.trace_log && data.trace_log.length > 0) {
+          tBox.innerHTML = data.trace_log.slice().reverse().map(t => {
+            const cls = t.level === 'ERR' ? 't-err' : (t.level === 'WARN' ? 't-warn' : (t.level === 'OK' ? 't-ok' : 't-info'));
+            return `<div class="log-item"><span class="tag ${cls}">${t.time} • ${t.step}</span><span>${t.detail}</span></div>`;
+          }).join('');
+        }
+
+        // Обновляем чат
+        if (data.messages.length !== lastMsgCount) {
+          lastMsgCount = data.messages.length;
+          const cBox = document.getElementById('chat-box');
+          if (data.messages.length === 0) {
+            cBox.innerHTML = '<div class="log-item"><span class="tag t-info">INFO</span>Сообщений пока нет. Напишите текст выше.</div>';
+          } else {
+            cBox.innerHTML = data.messages.slice().reverse().map(m => {
+              const safe = m.decrypted.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+              const arg = m.decrypted.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+              return `
+                <div class="log-item">
+                  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                    <div>
+                      <span class="tag ${m.sender === 'Mobile' ? 't-info' : 't-ok'}">${m.sender} • ${m.timestamp}</span>
+                      <span style="word-break:break-word;">${safe}</span>
+                    </div>
+                    <button style="padding:2px 8px; font-size:0.72rem; flex-shrink:0;" onclick="copyText(this, '${arg}')">Копия</button>
+                  </div>
+                  <div style="font-size:0.71rem; color:var(--muted); margin-top:4px;">
+                    E${m.epoch}:#${m.msg_index} | CT: ${m.ciphertext_hex.slice(0, 28)}... | Sponge: ${m.state_before} → ${m.state_after}
+                  </div>
+                </div>
+              `;
+            }).join('');
+          }
+        }
+
+        // Обновляем список файлов
+        if (data.files.length !== lastFileCount) {
+          lastFileCount = data.files.length;
+          const fBox = document.getElementById('files-box');
+          if (data.files.length === 0) {
+            fBox.innerHTML = '<div class="log-item"><span class="tag t-info">VAULT</span>Файлов в комнате пока нет.</div>';
+          } else {
+            fBox.innerHTML = data.files.map(f => `
+              <div class="log-item">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+                  <div>
+                    <span class="tag ${f.tampered ? 't-err' : 't-ok'}">${f.tampered ? 'TAMPERED' : f.sender}</span>
+                    <strong>${f.filename}</strong> (${(f.total_size / 1024).toFixed(1)} КБ, ${f.total_chunks} чанков)
+                  </div>
+                  <div style="display:flex; gap:6px;">
+                    <button class="ok" style="padding:4px 9px; font-size:0.75rem;" onclick="downloadFile('${f.file_id}', '${f.filename}')">Скачать</button>
+                    <button class="danger" style="padding:4px 9px; font-size:0.75rem;" onclick="tamperFile('${f.file_id}')">Подменить 1 бит</button>
+                  </div>
+                </div>
+                <div style="font-size:0.71rem; color:var(--muted); margin-top:4px;">
+                  SHA3-256: ${f.sha3_256.slice(0, 28)}... | CT[0]: ${f.first_chunk_ct}...
+                </div>
+              </div>
+            `).join('');
+          }
+        }
+      } catch (e) {}
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('room-input').value = ROOM;
+      connectRoom(false);
+      setInterval(syncRoom, 2500);
+    });
   </script>
 </body>
 </html>
