@@ -188,8 +188,19 @@
       <div class="card col-12" style="border-color: rgba(56, 189, 248, 0.35);">
         <h2>
           <span>E2EE-обменник файлов и сообщений между устройствами (Chunked Sponge AEAD + SHA3-256)</span>
-          <span class="badge green" id="sync-status">Live Sync: Active</span>
+          <span class="badge green" id="sync-status">Канал: не подключен</span>
         </h2>
+        <div class="kv" style="margin-bottom: 14px; border-color: rgba(56, 189, 248, 0.4); display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;">
+          <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+            <span class="kv-label" style="font-weight: 700; color: var(--accent);">КОД КАНАЛА:</span>
+            <input type="text" id="room-code-input" placeholder="Например: 7749" maxlength="20" style="width: 170px; margin-bottom: 0; text-transform: uppercase; font-weight: 700; letter-spacing: 0.08em;" onkeydown="if(event.key==='Enter') joinRoom()" />
+            <button class="primary" onclick="joinRoom()">Подключить канал</button>
+            <button onclick="generateRoomCode()">Новый код</button>
+          </div>
+          <div class="mono" style="font-size: 0.78rem; color: var(--text-muted);" id="room-info-text">
+            Введите одинаковый код на ПК и телефоне для объединения канала
+          </div>
+        </div>
         <div class="grid" style="display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px;">
           <div class="col-6">
             <div class="kv" style="margin-bottom: 12px;">

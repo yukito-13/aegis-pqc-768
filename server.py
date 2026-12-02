@@ -34,6 +34,32 @@ app = FastAPI(title="AEGIS-PQ-768 Verification Lab (NTT Accelerated)", version="
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 app.mount("/static", StaticFiles(directory=os.path.join(BASE_DIR, "static")), name="static")
 
+
+ROOMS: Dict[str, Dict[str, Any]] = {}
+
+
+def get_or_create_room(room_code: str) -> Dict[str, Any]:
+    clean_code = (room_code or "default").strip().upper()[:32]
+    if not clean_code:
+        clean_code = "DEFAULT"
+    if clean_code not in ROOMS:
+        if not LAB_STATE["initialized"]:
+            run_handshake()
+        # Генерируем независимую пару храповиков для этой комнаты
+        room_seed = hashlib.sha3_256(
+            LAB_STATE["s1"] + LAB_STATE["s2"] + clean_code.encode("utf-8")
+        ).digest()
+        ROOMS[clean_code] = {
+            "room_code": clean_code,
+            "alice_ratchet": DuplexSpongeRatchet(room_seed, f"Alice-{clean_code}"),
+            "bob_ratchet": DuplexSpongeRatchet(room_seed, f"Bob-{clean_code}"),
+            "files": {},
+            "shared_messages": [],
+            "created_at": time.strftime("%H:%M:%S"),
+        }
+    return ROOMS[clean_code]
+
+
 LAB_STATE: Dict[str, Any] = {
     "initialized": False,
     "lattice": MLKEM768Lattice(),
@@ -51,6 +77,7 @@ LAB_STATE: Dict[str, Any] = {
 class EncryptRequest(BaseModel):
     plaintext: str = "UZCARD-INTERBANK-SETTLEMENT | TXN-99281 | 120,000,000 UZS"
     sender: str = "Device"
+    room_code: str = "DEFAULT"
 
 
 class TamperRequest(BaseModel):
@@ -150,8 +177,9 @@ def send_encrypted(req: EncryptRequest):
     if not LAB_STATE["initialized"]:
         run_handshake()
 
-    alice: DuplexSpongeRatchet = LAB_STATE["alice_ratchet"]
-    bob: DuplexSpongeRatchet = LAB_STATE["bob_ratchet"]
+    room = get_or_create_room(req.room_code)
+    alice: DuplexSpongeRatchet = room["alice_ratchet"]
+    bob: DuplexSpongeRatchet = room["bob_ratchet"]
 
     pkt = alice.encrypt_message(req.plaintext.encode("utf-8"))
     decrypted = bob.decrypt_message(pkt).decode("utf-8")
@@ -169,7 +197,7 @@ def send_encrypted(req: EncryptRequest):
         "raw_packet": pkt,
     }
     LAB_STATE["packet_history"].append(record)
-    LAB_STATE["shared_messages"].append({
+    room["shared_messages"].append({
         "id": str(uuid.uuid4())[:8],
         "epoch": record["epoch"],
         "msg_index": record["msg_index"],
@@ -398,24 +426,35 @@ def run_benchmark():
 
 
 
+@app.post("/api/room/join")
+def join_room(payload: Dict[str, Any]):
+    room = get_or_create_room(payload.get("room_code", "DEFAULT"))
+    return {
+        "room_code": room["room_code"],
+        "sponge_prefix": bytes(room["alice_ratchet"].send_state[:16]).hex(),
+        "messages_count": len(room["shared_messages"]),
+        "files_count": sum(1 for f in room["files"].values() if f["completed"]),
+    }
+
+
 @app.post("/api/messages/clear")
-def clear_shared_messages():
-    LAB_STATE["shared_messages"] = []
+def clear_shared_messages(room_code: str = "DEFAULT"):
+    room = get_or_create_room(room_code)
+    room["shared_messages"] = []
     return {"status": "CLEARED"}
 
 
 @app.get("/api/messages")
-def get_shared_messages():
-    return {"messages": LAB_STATE.get("shared_messages", [])[-30:]}
+def get_shared_messages(room_code: str = "DEFAULT"):
+    room = get_or_create_room(room_code)
+    return {"room_code": room["room_code"], "messages": room["shared_messages"][-40:]}
 
 
 @app.post("/api/files/init")
 def init_file_transfer(payload: Dict[str, Any]):
-    if not LAB_STATE["initialized"]:
-        run_handshake()
-
+    room = get_or_create_room(payload.get("room_code", "DEFAULT"))
     file_id = str(uuid.uuid4())[:12]
-    LAB_STATE["files"][file_id] = {
+    room["files"][file_id] = {
         "file_id": file_id,
         "filename": payload.get("filename", "secret.bin"),
         "mime_type": payload.get("mime_type", "application/octet-stream"),
@@ -434,18 +473,20 @@ def init_file_transfer(payload: Dict[str, Any]):
 
 @app.post("/api/files/chunk")
 async def upload_file_chunk(
+    room_code: str = Form("DEFAULT"),
     file_id: str = Form(...),
     chunk_index: int = Form(...),
     chunk: UploadFile = File(...)
 ):
-    if file_id not in LAB_STATE["files"]:
-        raise HTTPException(status_code=404, detail="Transfer session not found")
+    room = get_or_create_room(room_code)
+    if file_id not in room["files"]:
+        raise HTTPException(status_code=404, detail="Transfer session not found in this room")
 
-    entry = LAB_STATE["files"][file_id]
+    entry = room["files"][file_id]
     raw_bytes = await chunk.read()
     entry["hasher"].update(raw_bytes)
 
-    alice: DuplexSpongeRatchet = LAB_STATE["alice_ratchet"]
+    alice: DuplexSpongeRatchet = room["alice_ratchet"]
     pkt = alice.encrypt_message(raw_bytes)
     entry["chunks"][chunk_index] = pkt
 
@@ -465,9 +506,10 @@ async def upload_file_chunk(
 
 
 @app.get("/api/files/list")
-def list_encrypted_files():
+def list_encrypted_files(room_code: str = "DEFAULT"):
+    room = get_or_create_room(room_code)
     items = []
-    for fid, f in LAB_STATE.get("files", {}).items():
+    for fid, f in room["files"].items():
         if f["completed"]:
             items.append({
                 "file_id": fid,
@@ -483,10 +525,11 @@ def list_encrypted_files():
 
 
 @app.post("/api/files/{file_id}/tamper")
-def tamper_encrypted_file(file_id: str):
-    if file_id not in LAB_STATE["files"]:
+def tamper_encrypted_file(file_id: str, room_code: str = "DEFAULT"):
+    room = get_or_create_room(room_code)
+    if file_id not in room["files"]:
         raise HTTPException(status_code=404, detail="File not found")
-    entry = LAB_STATE["files"][file_id]
+    entry = room["files"][file_id]
     pkt = entry["chunks"][0]
     ct_bytes = bytearray.fromhex(pkt["ciphertext_hex"])
     ct_bytes[0] ^= 0x01
@@ -496,12 +539,13 @@ def tamper_encrypted_file(file_id: str):
 
 
 @app.get("/api/files/{file_id}/download")
-def download_and_decrypt_file(file_id: str):
-    if file_id not in LAB_STATE["files"]:
+def download_and_decrypt_file(file_id: str, room_code: str = "DEFAULT"):
+    room = get_or_create_room(room_code)
+    if file_id not in room["files"]:
         raise HTTPException(status_code=404, detail="File not found")
 
-    entry = LAB_STATE["files"][file_id]
-    bob: DuplexSpongeRatchet = LAB_STATE["bob_ratchet"]
+    entry = room["files"][file_id]
+    bob: DuplexSpongeRatchet = room["bob_ratchet"]
     out = bytearray()
     verify_hasher = hashlib.sha3_256()
 
