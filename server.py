@@ -50,6 +50,7 @@ LAB_STATE: Dict[str, Any] = {
 
 class EncryptRequest(BaseModel):
     plaintext: str = "UZCARD-INTERBANK-SETTLEMENT | TXN-99281 | 120,000,000 UZS"
+    sender: str = "Device"
 
 
 class TamperRequest(BaseModel):
@@ -172,6 +173,7 @@ def send_encrypted(req: EncryptRequest):
         "id": str(uuid.uuid4())[:8],
         "epoch": record["epoch"],
         "msg_index": record["msg_index"],
+        "sender": req.sender,
         "decrypted": record["decrypted"],
         "ciphertext_prefix": record["ciphertext_hex"][:32],
         "timestamp": time.strftime("%H:%M:%S")
@@ -393,6 +395,13 @@ def run_benchmark():
             },
         ]
     }
+
+
+
+@app.post("/api/messages/clear")
+def clear_shared_messages():
+    LAB_STATE["shared_messages"] = []
+    return {"status": "CLEARED"}
 
 
 @app.get("/api/messages")

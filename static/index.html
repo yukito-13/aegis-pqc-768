@@ -203,8 +203,18 @@
                 <div id="upload-progress-bar" style="width: 0%; height: 100%; background: var(--emerald); transition: width 0.15s;"></div>
               </div>
             </div>
-            <div class="console" style="max-height: 180px;" id="shared-msg-box">
-              <div class="log-entry"><span class="tag tag-info">CHANNEL</span>Общий E2EE-канал сообщений пуст. Отправьте текст в Блоке 2 с телефона или ноутбука.</div>
+            <div class="kv" style="margin-bottom: 10px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 8px;">
+                <div class="kv-label">Быстрый E2EE-чат между устройствами (Enter — отправить)</div>
+                <button style="padding: 3px 8px; font-size: 0.72rem;" onclick="clearChat()">Очистить</button>
+              </div>
+              <div style="display: flex; gap: 8px;">
+                <input type="text" id="quick-chat-input" placeholder="Напишите сообщение или вставьте ссылку/код..." style="margin-bottom: 0;" onkeydown="if(event.key==='Enter') sendQuickChat()" />
+                <button class="primary" onclick="sendQuickChat()" style="white-space: nowrap;">Отправить</button>
+              </div>
+            </div>
+            <div class="console" style="max-height: 210px;" id="shared-msg-box">
+              <div class="log-entry"><span class="tag tag-info">CHANNEL</span>Чат пуст. Напишите сообщение выше — оно зашифруется через Sponge AEAD и появится на втором устройстве.</div>
             </div>
           </div>
 
