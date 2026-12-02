@@ -184,6 +184,39 @@
         </div>
       </div>
 
+      
+      <div class="card col-12" style="border-color: rgba(56, 189, 248, 0.35);">
+        <h2>
+          <span>E2EE-обменник файлов и сообщений между устройствами (Chunked Sponge AEAD + SHA3-256)</span>
+          <span class="badge green" id="sync-status">Live Sync: Active</span>
+        </h2>
+        <div class="grid" style="display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px;">
+          <div class="col-6">
+            <div class="kv" style="margin-bottom: 12px;">
+              <div class="kv-label">1. Выберите файл (до 25 МБ) для шифрования по чанкам (64 КБ)</div>
+              <input type="file" id="e2ee-file-input" style="margin-top: 8px; color: var(--text-main); width: 100%;" />
+              <div style="margin-top: 10px; display: flex; gap: 10px; align-items: center;">
+                <button class="primary" onclick="uploadEncryptedFile()">Зашифровать и отправить файл</button>
+                <span id="upload-progress-text" class="mono" style="font-size: 0.8rem; color: var(--accent);">Ожидание файла...</span>
+              </div>
+              <div style="width: 100%; height: 6px; background: #1e293b; border-radius: 999px; margin-top: 10px; overflow: hidden;">
+                <div id="upload-progress-bar" style="width: 0%; height: 100%; background: var(--emerald); transition: width 0.15s;"></div>
+              </div>
+            </div>
+            <div class="console" style="max-height: 180px;" id="shared-msg-box">
+              <div class="log-entry"><span class="tag tag-info">CHANNEL</span>Общий E2EE-канал сообщений пуст. Отправьте текст в Блоке 2 с телефона или ноутбука.</div>
+            </div>
+          </div>
+
+          <div class="col-6">
+            <div class="kv-label" style="margin-bottom: 8px;">2. Зашифрованные файлы в канале (доступны на всех устройствах)</div>
+            <div class="console" style="max-height: 280px;" id="encrypted-files-list">
+              <div class="log-entry"><span class="tag tag-info">VAULT</span>Файлов пока нет. Загрузите файл слева — каждый чанк будет зашифрован отдельным шагом губки.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div class="card col-12">
         <h2>
           <span>5. Сравнительный бенчмарк с текущими стандартами</span>

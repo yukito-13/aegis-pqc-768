@@ -11,7 +11,9 @@ import statistics
 from typing import Dict, Any
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import HTMLResponse
+import uuid
+from fastapi import UploadFile, File, Form
+from fastapi.responses import HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -41,6 +43,8 @@ LAB_STATE: Dict[str, Any] = {
     "packet_history": [],
     "ram_compromised": False,
     "stolen_state_hex": None,
+    "files": {},
+    "shared_messages": [],
 }
 
 
@@ -102,6 +106,8 @@ def run_handshake():
     LAB_STATE["bob_ratchet"] = DuplexSpongeRatchet(k_root_bob, "Bob")
     LAB_STATE["initialized"] = True
     LAB_STATE["packet_history"] = []
+    LAB_STATE["files"] = {}
+    LAB_STATE["shared_messages"] = []
     LAB_STATE["ram_compromised"] = False
     LAB_STATE["stolen_state_hex"] = None
     LAB_STATE["bob_pq_sk"] = bob_pq_sk
@@ -154,6 +160,14 @@ def send_encrypted(req: EncryptRequest):
         "raw_packet": pkt,
     }
     LAB_STATE["packet_history"].append(record)
+    LAB_STATE["shared_messages"].append({
+        "id": str(uuid.uuid4())[:8],
+        "epoch": record["epoch"],
+        "msg_index": record["msg_index"],
+        "decrypted": record["decrypted"],
+        "ciphertext_prefix": record["ciphertext_hex"][:32],
+        "timestamp": time.strftime("%H:%M:%S")
+    })
     return record
 
 
@@ -371,3 +385,129 @@ def run_benchmark():
             },
         ]
     }
+
+
+@app.get("/api/messages")
+def get_shared_messages():
+    return {"messages": LAB_STATE.get("shared_messages", [])[-30:]}
+
+
+@app.post("/api/files/init")
+def init_file_transfer(payload: Dict[str, Any]):
+    if not LAB_STATE["initialized"]:
+        run_handshake()
+
+    file_id = str(uuid.uuid4())[:12]
+    LAB_STATE["files"][file_id] = {
+        "file_id": file_id,
+        "filename": payload.get("filename", "secret.bin"),
+        "mime_type": payload.get("mime_type", "application/octet-stream"),
+        "total_size": int(payload.get("total_size", 0)),
+        "total_chunks": int(payload.get("total_chunks", 1)),
+        "sender": payload.get("sender", "Device"),
+        "chunks": {},
+        "hasher": hashlib.sha3_256(),
+        "sha3_256": None,
+        "completed": False,
+        "tampered": False,
+        "created_at": time.strftime("%H:%M:%S"),
+    }
+    return {"file_id": file_id}
+
+
+@app.post("/api/files/chunk")
+async def upload_file_chunk(
+    file_id: str = Form(...),
+    chunk_index: int = Form(...),
+    chunk: UploadFile = File(...)
+):
+    if file_id not in LAB_STATE["files"]:
+        raise HTTPException(status_code=404, detail="Transfer session not found")
+
+    entry = LAB_STATE["files"][file_id]
+    raw_bytes = await chunk.read()
+    entry["hasher"].update(raw_bytes)
+
+    alice: DuplexSpongeRatchet = LAB_STATE["alice_ratchet"]
+    pkt = alice.encrypt_message(raw_bytes)
+    entry["chunks"][chunk_index] = pkt
+
+    if len(entry["chunks"]) >= entry["total_chunks"]:
+        entry["sha3_256"] = entry["hasher"].hexdigest()
+        entry["completed"] = True
+
+    return {
+        "file_id": file_id,
+        "chunk_index": chunk_index,
+        "epoch": pkt["epoch"],
+        "msg_index": pkt["msg_index"],
+        "state_after": pkt["sponge_state_prefix"],
+        "completed": entry["completed"],
+        "sha3_256": entry["sha3_256"],
+    }
+
+
+@app.get("/api/files/list")
+def list_encrypted_files():
+    items = []
+    for fid, f in LAB_STATE.get("files", {}).items():
+        if f["completed"]:
+            items.append({
+                "file_id": fid,
+                "filename": f["filename"],
+                "total_size": f["total_size"],
+                "total_chunks": f["total_chunks"],
+                "sender": f["sender"],
+                "sha3_256": f["sha3_256"],
+                "tampered": f["tampered"],
+                "created_at": f["created_at"],
+            })
+    return {"files": list(reversed(items))}
+
+
+@app.post("/api/files/{file_id}/tamper")
+def tamper_encrypted_file(file_id: str):
+    if file_id not in LAB_STATE["files"]:
+        raise HTTPException(status_code=404, detail="File not found")
+    entry = LAB_STATE["files"][file_id]
+    pkt = entry["chunks"][0]
+    ct_bytes = bytearray.fromhex(pkt["ciphertext_hex"])
+    ct_bytes[0] ^= 0x01
+    pkt["ciphertext_hex"] = bytes(ct_bytes).hex()
+    entry["tampered"] = True
+    return {"status": "TAMPERED", "detail": "1 бит инвертирован в шифротексте чанка #0"}
+
+
+@app.get("/api/files/{file_id}/download")
+def download_and_decrypt_file(file_id: str):
+    if file_id not in LAB_STATE["files"]:
+        raise HTTPException(status_code=404, detail="File not found")
+
+    entry = LAB_STATE["files"][file_id]
+    bob: DuplexSpongeRatchet = LAB_STATE["bob_ratchet"]
+    out = bytearray()
+    verify_hasher = hashlib.sha3_256()
+
+    try:
+        for idx in range(entry["total_chunks"]):
+            pkt = entry["chunks"][idx]
+            plain_chunk = bob.decrypt_message(pkt)
+            out.extend(plain_chunk)
+            verify_hasher.update(plain_chunk)
+    except Exception as e:
+        raise HTTPException(
+            status_code=400,
+            detail=f"SPONGE AEAD AUTH FAILURE: целостность нарушена при расшифровке ({str(e)})"
+        )
+
+    if verify_hasher.hexdigest() != entry["sha3_256"]:
+        raise HTTPException(status_code=400, detail="SHA3-256 MISMATCH: контрольная сумма файла не совпала!")
+
+    return Response(
+        content=bytes(out),
+        media_type=entry["mime_type"] or "application/octet-stream",
+        headers={
+            "Content-Disposition": f'attachment; filename="{entry["filename"]}"',
+            "X-AEGIS-SHA3-256": entry["sha3_256"],
+        },
+    )
