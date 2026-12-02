@@ -1,0 +1,14 @@
+{
+  "protocol": "AEGIS-PQ-768",
+  "ntt_backend": "FIPS-203 Native C/AVX2 NTT Kernel",
+  "kat_inputs": {
+    "s1_hex": "0191985fc2057b1f61d89944d0ca6814426e90a89e698857a51da67cf9ed2c65",
+    "s2_hex": "acd0faac8627b4cb6af3740cc80da8d3ceffebcc54dee2b896cf25cc93af9ce0",
+    "transcript_hex": "c0644dd8fcf81daf189209f9d975c530ba3a298dfb6f8afac8d4e708f1a87b4e"
+  },
+  "kat_outputs": {
+    "dual_prf_k_root_hex": "a3fcddaff9f200a4ec3dce792b5f0d331c599ccc3c64085821104909289f66cd",
+    "epoch0_msg0_state_after": "ac23919142f20e8f840f86e00cef6c36",
+    "epoch0_msg1_state_after": "53c09dd72907e87c5ef27b6a066183b0"
+  }
+}
