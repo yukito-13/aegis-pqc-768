@@ -62,6 +62,14 @@ def index():
         return f.read()
 
 
+
+@app.get("/api/status")
+def get_lab_status():
+    if not LAB_STATE["initialized"]:
+        return run_handshake()
+    return LAB_STATE["handshake_telemetry"]
+
+
 @app.post("/api/handshake")
 def run_handshake():
     t0 = time.perf_counter()

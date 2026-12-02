@@ -249,8 +249,8 @@
       box.prepend(div);
     }
 
-    async function doHandshake() {
-      const res = await fetch('/api/handshake', { method: 'POST' });
+    async function doHandshake(forceNew = true) {
+      const res = await fetch(forceNew ? '/api/handshake' : '/api/status', { method: forceNew ? 'POST' : 'GET' });
       const data = await res.json();
       document.getElementById('ntt-badge').textContent = data.lattice_math.ntt_backend;
       document.getElementById('m-ring').textContent = `${data.lattice_math.ring} (k=${data.lattice_math.module_rank_k})`;
